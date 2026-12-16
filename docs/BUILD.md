@@ -72,11 +72,22 @@ scripts\msvc\cargo-msvc.bat test -p autocraft --test mode_consent_smoke -- --ign
 从仓库根目录运行：
 
 ```powershell
-scripts\msvc\package-exe.bat          # dist\autocraft-x64.zip
-scripts\msvc\package-exe.bat 0.1.0    # dist\autocraft-0.1.0-x64.zip
+scripts\msvc\package-exe.bat                 # dist\autocraft-x64.zip，默认 light 清理
+scripts\msvc\package-exe.bat 0.1.0 full      # dist\autocraft-0.1.0-x64.zip，打包成功后 full 清理
+scripts\msvc\package-exe.bat -Clean none     # 保留构建缓存
 ```
 
-脚本用便携 MSVC 构建 `--workspace --release`，把 `autocraft.exe` 复制到 `dist\autocraft\`，再生成 ZIP。ZIP 里只有 `autocraft\autocraft.exe`，不收集发布目录中的 `data/` 或其他运行产物，也不删除它们。版本号只用于 ZIP 文件名。
+脚本用便携 MSVC 和 `Cargo.lock` 构建 `autocraft` 的 Windows x64 release，输出到 `dist\autocraft\autocraft.exe`。Windows 自带的 `tar.exe` 将 `autocraft/autocraft.exe` 压入 ZIP，版本号只用于 ZIP 文件名。默认在发布成功后删除专用构建目录 `target\package`，保留开发构建缓存。频繁打包时可用 `-Clean none` 保留缓存，避免下次重编依赖。
+
+## 清理构建产物
+
+```powershell
+scripts\clean.bat       # 默认 light，只删除 target\package
+scripts\clean.bat full  # 删除整个 target（包括开发构建和旧打包缓存）
+scripts\clean.bat none  # 跳过清理
+```
+
+清理保留 `dist` 和运行数据，包括 `dist\autocraft\data`。打包后的清理失败时，脚本返回非零，已生成的发布产物仍可用。
 
 ## 换行符
 
