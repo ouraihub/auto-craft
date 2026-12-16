@@ -2,9 +2,18 @@
 use std::collections::HashSet;
 
 use autocraft_core::{
-    ChatId, Error, ModelChoice, ModelPrefs, ModelRef, SessionPhase, ThinkingLevel,
+    BackendKind, ChatId, Error, ModelChoice, ModelPrefs, ModelRef, PermissionMode, SessionPhase,
+    ThinkingLevel,
 };
-use gpui_kit::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui_kit::{
+    AnyElement, AppContext as _, Context, Entity, IntoElement, Subscription, Window,
+    assets::IconName,
+    component::{
+        Disableable as _, Sizable as _,
+        button::Button,
+        menu::{DropdownMenu as _, PopupMenuItem},
+    },
+};
 use lumakit_model_picker::{Effort, Model, Picker, PickerData, PickerEvent, Selection};
 
 use super::AgentPanel;
@@ -26,6 +35,7 @@ pub(super) struct ModelPicker {
     refreshing: HashSet<ChatId>,
     switching: HashSet<ChatId>,
     saving_default: bool,
+    saving_permission: bool,
     keyed_providers: HashSet<String>,
     notice: String,
     _subscription: Subscription,
@@ -116,10 +126,98 @@ impl AgentPanel {
             refreshing: HashSet::new(),
             switching: HashSet::new(),
             saving_default: false,
+            saving_permission: false,
             keyed_providers: HashSet::new(),
             notice: String::new(),
             _subscription: subscription,
         }
+    }
+
+    pub(super) fn permission_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+        let Some(backend) = self
+            .active
+            .as_ref()
+            .and_then(|id| self.chats.get(id))
+            .and_then(|chat| chat.binding.as_ref())
+            .map(|binding| binding.backend)
+        else {
+            return gpui_kit::div().into_any_element();
+        };
+        if backend != BackendKind::Omp {
+            return gpui_kit::div().into_any_element();
+        }
+        let mode = self.model_picker.prefs.engine_permission(backend);
+        let title = super::labels::permission_mode(mode);
+        let description = if self.model_picker.saving_permission {
+            super::labels::permission_saving()
+        } else {
+            super::labels::permission_description(mode)
+        };
+        let panel = cx.entity();
+        let options = [
+            PermissionMode::Ask,
+            PermissionMode::AcceptEdits,
+            PermissionMode::Auto,
+            PermissionMode::FullAccess,
+        ];
+        let summary = format!(
+            "{} · {} · {}",
+            super::labels::permission_label(),
+            title,
+            description
+        );
+        let button = Button::new("agent-permission")
+            .small()
+            .outline()
+            .label(summary)
+            .icon(IconName::ChevronDown)
+            .disabled(self.model_picker.saving_permission)
+            .dropdown_menu(move |menu, _, _| {
+                options.into_iter().fold(menu, |menu, option| {
+                    let selected = mode == option;
+                    let panel = panel.clone();
+                    menu.item(
+                        PopupMenuItem::new(format!(
+                            "{} — {}",
+                            super::labels::permission_mode(option),
+                            super::labels::permission_description(option)
+                        ))
+                        .checked(selected)
+                        .on_click(move |_, _, cx| {
+                            panel.update(cx, |this, cx| this.set_permission(backend, option, cx))
+                        }),
+                    )
+                })
+            });
+        button.into_any_element()
+    }
+
+    fn set_permission(
+        &mut self,
+        backend: BackendKind,
+        mode: PermissionMode,
+        cx: &mut Context<Self>,
+    ) {
+        if self.model_picker.saving_permission {
+            return;
+        }
+        self.model_picker.saving_permission = true;
+        let prefs = self.services(cx).prefs;
+        run(
+            cx,
+            move || prefs.set_engine_permission(backend, mode),
+            |this, result, cx| {
+                this.model_picker.saving_permission = false;
+                match result {
+                    Ok(prefs) => {
+                        this.model_picker.prefs = prefs;
+                        this.state.update(cx, |_, cx| cx.emit(AppEvent::Routing));
+                    }
+                    Err(error) => this.report(&error, cx),
+                }
+                cx.notify();
+            },
+        );
     }
 
     pub(super) fn sync_model_picker(&mut self, id: &ChatId, cx: &mut Context<Self>) {

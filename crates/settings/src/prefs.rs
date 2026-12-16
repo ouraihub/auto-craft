@@ -1,10 +1,11 @@
-//! `ModelPrefService`: default model and effort, hidden models, 编码搭档 choices, the default
-//! Agent and context-window overrides.
+//! `ModelPrefService`: default model and effort, hidden models, 编码搭档 choices and permissions,
+//! the default Agent and context-window overrides.
 
 use autocraft_core::{
     BackendKind, CONTEXT_OVERRIDE_RANGE, EngineProvider, Error, ModelPrefService, ModelPrefs,
-    ModelRef, Result, ThinkingLevel,
+    ModelRef, PermissionMode, Result, ThinkingLevel,
 };
+use serde::{Deserialize, de::IntoDeserializer};
 use tracing::debug;
 
 use crate::{
@@ -17,6 +18,8 @@ const DEFAULT_EFFORT: &str = "default_effort";
 const DEFAULT_AGENT: &str = "default_agent";
 /// `engine_provider.pi` etc.; the value is a JSON [`EngineProvider`].
 const ENGINE_PROVIDER: &str = "engine_provider.";
+/// `engine_permission.pi` etc.; the value is a JSON [`PermissionMode`].
+const ENGINE_PERMISSION: &str = "engine_permission.";
 /// `context_override.<provider id>.<model id>`; the value is a token count.
 /// Provider ids are UUIDs without `.`, so the first `.` after the prefix splits the two; the
 /// model id keeps any `.`, `/` or `:` it has.
@@ -41,6 +44,11 @@ fn parse_context_key(rest: &str) -> Result<ModelRef> {
     })
 }
 
+fn parse_backend(word: &str) -> Result<BackendKind> {
+    BackendKind::deserialize(word.into_deserializer())
+        .map_err(|_: serde_json::Error| Error::corrupt("模型偏好里有无法识别的引擎。"))
+}
+
 fn load(conn: &Conn) -> Result<ModelPrefs> {
     let mut prefs = ModelPrefs::default();
     for row in conn.rows("SELECT key, value FROM model_prefs", ())? {
@@ -50,10 +58,13 @@ fn load(conn: &Conn) -> Result<ModelPrefs> {
             DEFAULT_AGENT => prefs.default_agent = Some(db::json(&row, 1)?),
             key => {
                 if let Some(backend) = key.strip_prefix(ENGINE_PROVIDER) {
-                    let backend: BackendKind =
-                        serde_json::from_value(serde_json::Value::String(backend.to_owned()))
-                            .map_err(|_| Error::corrupt("模型偏好里有无法识别的引擎。"))?;
-                    prefs.engine_providers.push((backend, db::json(&row, 1)?));
+                    prefs
+                        .engine_providers
+                        .push((parse_backend(backend)?, db::json(&row, 1)?));
+                } else if let Some(backend) = key.strip_prefix(ENGINE_PERMISSION) {
+                    prefs
+                        .engine_permissions
+                        .push((parse_backend(backend)?, db::json(&row, 1)?));
                 } else if let Some(rest) = key.strip_prefix(CONTEXT_OVERRIDE) {
                     prefs
                         .context_overrides
@@ -148,6 +159,27 @@ impl ModelPrefService for SqliteSettingsStore {
             load(conn)
         })?;
         debug!(backend = backend.label(), "settings.engine.provider_stored");
+        Ok(prefs)
+    }
+
+    fn set_engine_permission(
+        &self,
+        backend: BackendKind,
+        mode: PermissionMode,
+    ) -> Result<ModelPrefs> {
+        let prefs = self.write(|conn| {
+            put(
+                conn,
+                &format!("{ENGINE_PERMISSION}{}", db::to_word(&backend)?),
+                Some(&mode),
+            )?;
+            load(conn)
+        })?;
+        debug!(
+            backend = backend.label(),
+            ?mode,
+            "settings.engine.permission_stored"
+        );
         Ok(prefs)
     }
 

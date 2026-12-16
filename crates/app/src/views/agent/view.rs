@@ -253,6 +253,7 @@ impl AgentPanel {
                                 .flex_wrap()
                                 .gap(space::S8)
                                 .child(self.model_picker.view())
+                                .child(self.permission_menu(cx))
                                 .child(div().flex_1().min_w(px(0.)).child(self.usage_view.clone()))
                                 .child(action),
                         ),

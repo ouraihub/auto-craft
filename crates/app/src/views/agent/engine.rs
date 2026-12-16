@@ -124,6 +124,7 @@ pub(super) fn start_engine(input: StartInput) -> Result<std::result::Result<Star
                 builder: None,
                 routing,
                 support_dir,
+                permission: services.prefs.prefs()?.engine_permission(backend),
                 role: SessionRole::Worker,
             },
             services.session_sink.clone(),
@@ -255,5 +256,6 @@ pub(super) fn dispose_engine(
 pub(super) fn launch_signature(services: &Services, request: &RouteRequest) -> Result<String> {
     let signature = services.router.signature(request)?;
     let mode = services.project_prefs.get(&request.project)?.mode;
-    Ok(format!("{signature}/{mode:?}"))
+    let permission = services.prefs.prefs()?.engine_permission(request.backend);
+    Ok(format!("{signature}/{mode:?}/{permission:?}"))
 }

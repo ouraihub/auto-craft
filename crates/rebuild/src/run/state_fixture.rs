@@ -206,6 +206,7 @@ impl BuilderHost for Boundary {
                 builder: None,
                 routing: EngineRouting::default(),
                 support_dir: root.join("support"),
+                permission: PermissionMode::default(),
                 role: SessionRole::Worker,
             },
             sees_pictures: SeesPictures::No,

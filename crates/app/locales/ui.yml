@@ -152,6 +152,36 @@ _version: 2
     "permission":
       "en": "Tool execution request"
       "zh-CN": "请求运行工具"
+    "permission_label":
+      "en": "Permission"
+      "zh-CN": "权限"
+    "permission_mode_ask":
+      "en": "Ask"
+      "zh-CN": "询问"
+    "permission_mode_accept_edits":
+      "en": "AcceptEdits"
+      "zh-CN": "接受编辑"
+    "permission_mode_auto":
+      "en": "Auto"
+      "zh-CN": "自动"
+    "permission_mode_full_access":
+      "en": "FullAccess"
+      "zh-CN": "完全访问"
+    "permission_saving":
+      "en": "Saving…"
+      "zh-CN": "保存中…"
+    "permission_description_ask":
+      "en": "Approve each action"
+      "zh-CN": "每次操作前询问"
+    "permission_description_accept_edits":
+      "en": "Allow file edits; ask for other actions"
+      "zh-CN": "允许编辑文件，其他操作需确认"
+    "permission_description_auto":
+      "en": "Use the agent's automatic permission policy"
+      "zh-CN": "使用 Agent 的自动权限策略"
+    "permission_description_full_access":
+      "en": "Allow all actions without asking"
+      "zh-CN": "允许所有操作，无需询问"
     "phase_closed":
       "en": "Not running"
       "zh-CN": "未运行"

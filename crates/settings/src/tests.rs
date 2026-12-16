@@ -859,7 +859,12 @@ fn mcp_update_delete_and_stable_effective_order() {
 fn model_prefs_defaults_and_hidden_models() {
     let directory = TempDir::new().unwrap();
     let store = open(&directory);
-    assert_eq!(store.prefs().unwrap(), Default::default());
+    let prefs = store.prefs().unwrap();
+    assert_eq!(prefs, Default::default());
+    assert_eq!(
+        prefs.engine_permission(autocraft_core::BackendKind::Omp),
+        autocraft_core::PermissionMode::Auto
+    );
     let provider = create(&store, input("relay")).unwrap();
     let gpt = ModelRef {
         provider: provider.id.clone(),
@@ -936,6 +941,43 @@ fn model_prefs_defaults_and_hidden_models() {
         "a dangling default is kept for the UI"
     );
     assert_eq!(store.set_default(None, None).unwrap(), Default::default());
+}
+
+#[test]
+fn model_prefs_engine_permissions_survive_reopen_and_legacy_json() {
+    use autocraft_core::{
+        BackendKind::{Dsh, Omp, Pi},
+        ModelPrefs,
+        PermissionMode::{AcceptEdits, Ask, Auto, FullAccess},
+    };
+
+    let directory = TempDir::new().unwrap();
+    let store = open(&directory);
+    store.set_engine_permission(Pi, Ask).unwrap();
+    store.set_engine_permission(Omp, FullAccess).unwrap();
+    let prefs = store.set_engine_permission(Omp, AcceptEdits).unwrap();
+    assert_eq!(prefs.engine_permission(Omp), AcceptEdits);
+    drop(store);
+
+    let store = open(&directory);
+    let saved = store.prefs().unwrap();
+    assert_eq!(saved.engine_permission(Pi), Ask);
+    assert_eq!(saved.engine_permission(Omp), AcceptEdits);
+    assert_eq!(saved.engine_permission(Dsh), Auto);
+    let mut json = serde_json::to_value(&saved).unwrap();
+    assert_eq!(
+        <ModelPrefs as serde::Deserialize>::deserialize(&json).unwrap(),
+        saved
+    );
+    json.as_object_mut().unwrap().remove("enginePermissions");
+    let legacy: ModelPrefs = serde_json::from_value(json).unwrap();
+    assert_eq!(legacy.engine_permission(Omp), Auto);
+
+    store.set_engine_permission(Omp, Auto).unwrap();
+    drop(store);
+    let reset = open(&directory).prefs().unwrap();
+    assert_eq!(reset.engine_permission(Omp), Auto);
+    assert_eq!(reset.engine_permission(Pi), Ask);
 }
 
 #[test]

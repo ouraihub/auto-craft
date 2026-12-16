@@ -1,5 +1,5 @@
 //! Official OMP CLI over `--mode rpc-ui`: protocol v2 (chunked frames), `prompt_result` /
-//! `session_settled` completion, `ask` questionnaires and `always-ask` tool approval.
+//! `session_settled` completion, `ask` questionnaires and host-controlled builder approval.
 
 use std::{
     sync::{
@@ -52,7 +52,7 @@ const CAPABILITIES: Capabilities = Capabilities {
     steer: true,
 };
 
-/// Launches OMP `--mode rpc-ui --approval-mode always-ask` per chat.
+/// Launches OMP in its configured permission mode; builder runs use host-controlled `yolo`.
 #[derive(Debug, Default)]
 pub struct OmpRuntime;
 

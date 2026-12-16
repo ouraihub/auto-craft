@@ -41,6 +41,7 @@ fn request(backend: BackendKind, var: &str, f: &Fixture) -> StartSession {
         builder: None,
         routing: EngineRouting::default(),
         support_dir: std::env::temp_dir().join("autocraft-smoke-engines"),
+        permission: autocraft_core::PermissionMode::default(),
         role: autocraft_core::SessionRole::Worker,
     }
 }

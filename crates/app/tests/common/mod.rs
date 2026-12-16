@@ -250,6 +250,7 @@ impl App {
                     builder: None,
                     routing,
                     support_dir: self.services.support_dir(&chat).unwrap(),
+                    permission: autocraft_core::PermissionMode::default(),
                     role: SessionRole::Worker,
                 },
                 self.services.session_sink.clone(),

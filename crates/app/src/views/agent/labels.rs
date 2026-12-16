@@ -68,6 +68,30 @@ pub(super) fn cancel() -> String {
 pub(super) fn permission() -> String {
     rust_i18n::t!("app.agent.permission").to_string()
 }
+pub(super) fn permission_label() -> String {
+    rust_i18n::t!("app.agent.permission_label").to_string()
+}
+pub(super) fn permission_mode(mode: autocraft_core::PermissionMode) -> String {
+    let key = match mode {
+        autocraft_core::PermissionMode::Ask => "ask",
+        autocraft_core::PermissionMode::AcceptEdits => "accept_edits",
+        autocraft_core::PermissionMode::Auto => "auto",
+        autocraft_core::PermissionMode::FullAccess => "full_access",
+    };
+    rust_i18n::t!(format!("app.agent.permission_mode_{key}")).to_string()
+}
+pub(super) fn permission_saving() -> String {
+    rust_i18n::t!("app.agent.permission_saving").to_string()
+}
+pub(super) fn permission_description(mode: autocraft_core::PermissionMode) -> String {
+    let key = match mode {
+        autocraft_core::PermissionMode::Ask => "ask",
+        autocraft_core::PermissionMode::AcceptEdits => "accept_edits",
+        autocraft_core::PermissionMode::Auto => "auto",
+        autocraft_core::PermissionMode::FullAccess => "full_access",
+    };
+    rust_i18n::t!(format!("app.agent.permission_description_{key}")).to_string()
+}
 pub(super) fn question() -> String {
     rust_i18n::t!("app.agent.question").to_string()
 }

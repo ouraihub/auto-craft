@@ -83,7 +83,63 @@ fn finished_errored_or_unanswered_turns_are_left_alone() {
     assert_eq!(stopped_request(&done, None), None);
 }
 
-/// MCP credentials are inherited by the analysis stdio server, never stored in mcp.json.
+#[test]
+fn permission_modes_map_to_omp_approval_modes() {
+    use autocraft_core::PermissionMode::{AcceptEdits, Ask, Auto, FullAccess};
+
+    let f = Fixture::new();
+    for (permission, expected) in [
+        (Ask, Some("always-ask")),
+        (AcceptEdits, Some("write")),
+        (Auto, None),
+        (FullAccess, Some("yolo")),
+    ] {
+        let mut request = f.request(BackendKind::Omp, None, false, EngineRouting::default());
+        request.permission = permission;
+        let args = launch_spec(&request).unwrap().host_args;
+        match expected {
+            Some(mode) => assert!(
+                args.windows(2)
+                    .any(|pair| pair == ["--approval-mode", mode])
+            ),
+            None => assert!(!args.iter().any(|arg| arg == "--approval-mode")),
+        }
+    }
+}
+
+#[test]
+fn builder_sessions_keep_host_controlled_yolo_mode() {
+    let f = Fixture::new();
+    let mut request = f.request(BackendKind::Omp, None, true, EngineRouting::default());
+    request.permission = autocraft_core::PermissionMode::Ask;
+    request.builder = Some(autocraft_core::BuilderHooks {
+        policy: std::sync::Arc::new(AllowPolicy),
+    });
+    let args = launch_spec(&request).unwrap().host_args;
+    assert_eq!(args[0..4], ["--mode", "rpc-ui", "--approval-mode", "yolo"]);
+}
+
+struct AllowPolicy;
+impl autocraft_core::ActionPolicy for AllowPolicy {
+    fn decide(
+        &self,
+        _: &autocraft_core::AgentAction,
+        _: &autocraft_core::CancelFlag,
+    ) -> autocraft_core::PolicyVerdict {
+        autocraft_core::PolicyVerdict::Allow
+    }
+}
+
+#[test]
+fn readonly_sessions_keep_the_engine_permission_defaults() {
+    let f = Fixture::new();
+    let mut request = f.request(BackendKind::Omp, None, false, EngineRouting::default());
+    request.role = autocraft_core::SessionRole::ReadOnly;
+    let spec = launch_spec(&request).unwrap();
+    assert_eq!(spec.host_args[0..2], ["--mode", "rpc-ui"]);
+    assert!(!spec.host_args.contains(&"yolo".to_owned()));
+}
+
 #[test]
 fn every_launch_has_the_same_arguments_without_routing() {
     let f = Fixture::new();
@@ -99,11 +155,10 @@ fn every_launch_has_the_same_arguments_without_routing() {
             EngineRouting::default(),
         );
         let spec = launch_spec(&request).unwrap();
+        assert_eq!(spec.host_args[0..2], ["--mode", "rpc-ui"]);
         let mut expected = vec![
             "--mode",
             "rpc-ui",
-            "--approval-mode",
-            "always-ask",
             "-e",
             extension.as_str(),
             "--config",
@@ -168,6 +223,7 @@ fn routing_adds_the_extension_overlay_and_mcp_entries() {
     .unwrap();
     let request = f.request(BackendKind::Omp, None, true, routing.clone());
     let spec = launch_spec(&request).unwrap();
+    assert_eq!(spec.host_args[0..2], ["--mode", "rpc-ui"]);
     let (extension, overlay) = (
         f.support_arg("omp-autocraft.ts"),
         f.support_arg("omp-autocraft.yml"),
@@ -177,12 +233,10 @@ fn routing_adds_the_extension_overlay_and_mcp_entries() {
         [
             "--mode",
             "rpc-ui",
-            "--approval-mode",
-            "always-ask",
             "-e",
             extension.as_str(),
             "--config",
-            overlay.as_str()
+            overlay.as_str(),
         ]
     );
     let mut expected_env = host::env(request.analysis.as_ref().unwrap());
@@ -207,7 +261,7 @@ fn routing_adds_the_extension_overlay_and_mcp_entries() {
     let request = f.request(BackendKind::Omp, Some("s.jsonl"), false, resumed);
     let spec = launch_spec(&request).unwrap();
     assert_eq!(
-        spec.host_args[4..],
+        spec.host_args[2..],
         [
             "-e",
             extension.as_str(),

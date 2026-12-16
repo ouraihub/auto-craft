@@ -265,6 +265,8 @@ pub struct StartSession {
     pub routing: EngineRouting,
     /// This launch's engine support directory for generated files (pi extension, DSH patch, …).
     pub support_dir: PathBuf,
+    /// Permission mode selected for this backend.
+    pub permission: crate::PermissionMode,
     pub role: SessionRole,
 }
 

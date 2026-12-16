@@ -129,6 +129,7 @@ fn pi_completes_one_text_turn_through_scripted_upstream() {
         builder: None,
         routing: routing(upstream.base_url()),
         support_dir: sandbox.support_dir(),
+        permission: autocraft_core::PermissionMode::default(),
         role: SessionRole::Worker,
     };
     let session = RunningSession(PiRuntime::new().start(request, Arc::new(Sink)).unwrap());

@@ -254,6 +254,17 @@ pub struct ModelRef {
     pub model_id: String,
 }
 
+/// The user's preferred permission mode for an engine.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PermissionMode {
+    Ask,
+    AcceptEdits,
+    #[default]
+    Auto,
+    FullAccess,
+}
+
 /// Only hidden models are recorded; new models are visible by default.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -263,6 +274,9 @@ pub struct ModelPrefs {
     pub hidden: Vec<ModelRef>,
     /// 编码搭档 choice per engine; an engine missing here has no choice.
     pub engine_providers: Vec<(crate::BackendKind, crate::EngineProvider)>,
+    /// Engines without a saved mode use [`PermissionMode::Auto`].
+    #[serde(default)]
+    pub engine_permissions: Vec<(crate::BackendKind, PermissionMode)>,
     /// 编码搭档 设为默认: the engine new chats run.
     pub default_agent: Option<crate::BackendKind>,
     /// GPT 上下文窗口: per-model context windows that replace the provider setting when routing.
@@ -279,6 +293,14 @@ impl ModelPrefs {
             .iter()
             .find(|(b, _)| *b == backend)
             .map(|(_, p)| p)
+    }
+
+    pub fn engine_permission(&self, backend: crate::BackendKind) -> PermissionMode {
+        self.engine_permissions
+            .iter()
+            .find(|(b, _)| *b == backend)
+            .map(|(_, mode)| *mode)
+            .unwrap_or_default()
     }
 
     pub fn context_override(&self, model: &ModelRef) -> Option<u32> {
@@ -302,6 +324,11 @@ pub trait ModelPrefService: Send + Sync {
         &self,
         backend: crate::BackendKind,
         choice: crate::EngineProvider,
+    ) -> Result<ModelPrefs>;
+    fn set_engine_permission(
+        &self,
+        backend: crate::BackendKind,
+        mode: PermissionMode,
     ) -> Result<ModelPrefs>;
     fn set_default_agent(&self, backend: Option<crate::BackendKind>) -> Result<ModelPrefs>;
     /// Sets (`Some`) or removes (`None`) context-window overrides in one write. A value outside

@@ -74,6 +74,7 @@ impl Fixture {
             builder: None,
             routing,
             support_dir: self.support(),
+            permission: autocraft_core::PermissionMode::default(),
             role: SessionRole::Worker,
         }
     }

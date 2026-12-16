@@ -189,6 +189,7 @@ impl AppBuilder {
                     builder: None,
                     routing,
                     support_dir: super::support_dir(&self.support, &chat)?,
+                    permission: autocraft_core::PermissionMode::default(),
                     role: if purpose == ChatPurpose::Question {
                         SessionRole::ReadOnly
                     } else {

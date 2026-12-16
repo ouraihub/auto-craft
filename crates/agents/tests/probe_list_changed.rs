@@ -155,6 +155,7 @@ fn probe(backend: BackendKind, engine: Engine, runtime: &dyn AgentRuntime) {
             },
         ),
         support_dir: sandbox.support_dir(),
+        permission: autocraft_core::PermissionMode::default(),
         role: SessionRole::Worker,
     };
     let session = Running(runtime.start(request, Arc::new(Sink)).unwrap());

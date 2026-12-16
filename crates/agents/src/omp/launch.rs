@@ -11,12 +11,21 @@ use crate::{
 /// Host arguments and environment of one OMP launch: the extension (`-e`: providers), the
 /// overlay (`--config`: MCP, default model) and the `autocraft-` entries synced into `mcp.json`.
 pub(super) fn launch_spec(request: &StartSession) -> Result<LaunchSpec<'_>> {
-    let mut host_args: Vec<String> = ["--mode", "rpc-ui", "--approval-mode", "always-ask"]
-        .into_iter()
-        .map(Into::into)
-        .collect();
-    if request.builder.is_some() && request.role == autocraft_core::SessionRole::Worker {
-        host_args[3] = "yolo".into();
+    let mut host_args: Vec<String> = ["--mode", "rpc-ui"].into_iter().map(Into::into).collect();
+    if request.role == autocraft_core::SessionRole::Worker {
+        let approval_mode = if request.builder.is_some() {
+            Some("yolo")
+        } else {
+            match request.permission {
+                autocraft_core::PermissionMode::Ask => Some("always-ask"),
+                autocraft_core::PermissionMode::AcceptEdits => Some("write"),
+                autocraft_core::PermissionMode::Auto => None,
+                autocraft_core::PermissionMode::FullAccess => Some("yolo"),
+            }
+        };
+        if let Some(mode) = approval_mode {
+            host_args.extend(["--approval-mode", mode].map(str::to_owned));
+        }
     }
     let mut servers = request.routing.mcp.clone();
     let mut host_env = Vec::new();
