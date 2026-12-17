@@ -1,7 +1,7 @@
 //! Three creation doors share one draft while exposing only applicable controls.
 mod choices;
 
-use super::{HomeView, TargetKind};
+use super::{HomeView, TargetKind, actions::PathPicker};
 use autocraft_core::{AnalysisMode, Door};
 use autocraft_ui::{
     AutocraftTheme,
@@ -61,9 +61,9 @@ impl HomeView {
                                     .flex_shrink_0()
                                     .label(rust_i18n::t!("app.home.choose").to_string())
                                     .disabled(self.busy)
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.choose_path(false, cx)),
-                                    ),
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.choose_path(PathPicker::TargetFolder, cx)
+                                    })),
                             ),
                     ),
             );
@@ -97,19 +97,20 @@ impl HomeView {
                                 h_flex()
                                     .gap(space::S8)
                                     .min_w_0()
-                                    .child(Input::new(&self.target).flex_1().min_w_0())
-                                    .when(self.target_kind != TargetKind::Website, |row| {
-                                        row.child(
-                                            Button::new("home-select-target")
-                                                .outline()
-                                                .flex_shrink_0()
-                                                .label(rust_i18n::t!("app.home.choose").to_string())
-                                                .disabled(self.busy)
-                                                .on_click(cx.listener(|this, _, _, cx| {
-                                                    this.choose_path(false, cx)
-                                                })),
-                                        )
-                                    }),
+                                    .when(stacked, |row| row.flex_wrap())
+                                    .child(
+                                        Input::new(&self.target)
+                                            .flex_1()
+                                            .min_w_0()
+                                            .when(stacked, |input| input.flex_none().w_full()),
+                                    )
+                                    .when(
+                                        matches!(
+                                            self.target_kind,
+                                            TargetKind::Application | TargetKind::Game
+                                        ),
+                                        |row| row.children(self.target_path_buttons(cx)),
+                                    ),
                             ),
                     ]),
             );
@@ -325,7 +326,9 @@ impl HomeView {
                                 .flex_shrink_0()
                                 .label(rust_i18n::t!("app.home.change").to_string())
                                 .disabled(self.busy)
-                                .on_click(cx.listener(|this, _, _, cx| this.choose_path(true, cx))),
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.choose_path(PathPicker::SaveFolder, cx)
+                                })),
                         ),
                 );
             if self.folder_has_files {

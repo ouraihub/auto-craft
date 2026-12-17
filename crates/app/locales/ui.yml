@@ -304,6 +304,12 @@ _version: 2
     "choose":
       "en": "Choose…"
       "zh-CN": "选择…"
+    "choose_file":
+      "en": "Choose file…"
+      "zh-CN": "选择文件…"
+    "choose_folder":
+      "en": "Choose folder…"
+      "zh-CN": "选择文件夹…"
     "choose_existing":
       "en": "Choose how to handle existing files, or cancel the folder selection."
       "zh-CN": "请选择如何处理已有文件，或取消该文件夹。"

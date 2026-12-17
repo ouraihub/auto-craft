@@ -1,5 +1,5 @@
 //! Creation draft menus retain enum choices, unavailable options and install actions.
-use super::{HomeView, TargetKind};
+use super::{HomeView, PathPicker, TargetKind};
 use autocraft_core::{BackendKind, Door, ExistingFilesDto};
 use autocraft_ui::components::ChoiceMenu;
 use ca_engines::game::Builder;
@@ -7,6 +7,7 @@ use gpui_kit::{
     Context, IntoElement, Styled as _,
     assets::IconName,
     component::{
+        Disableable as _,
         button::Button,
         menu::{DropdownMenu as _, PopupMenuItem},
     },
@@ -57,6 +58,29 @@ impl HomeView {
                 cx.notify();
             }
         }))
+    }
+
+    pub(super) fn target_path_buttons(&self, cx: &mut Context<Self>) -> [Button; 2] {
+        [
+            (
+                "home-target-file",
+                "app.home.choose_file",
+                PathPicker::TargetFile,
+            ),
+            (
+                "home-target-folder",
+                "app.home.choose_folder",
+                PathPicker::TargetFolder,
+            ),
+        ]
+        .map(|(id, key, picker)| {
+            Button::new(id)
+                .outline()
+                .flex_shrink_0()
+                .label(rust_i18n::t!(key).into_owned())
+                .disabled(self.busy)
+                .on_click(cx.listener(move |this, _, _, cx| this.choose_path(picker, cx)))
+        })
     }
 
     pub(super) fn backend_menu(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

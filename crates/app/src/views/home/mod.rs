@@ -4,6 +4,8 @@ mod form;
 mod models;
 mod projects;
 mod references;
+#[cfg(test)]
+mod tests;
 
 use crate::state::{AppEvent, AppState};
 use autocraft_core::{

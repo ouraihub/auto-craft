@@ -8,19 +8,33 @@ use autocraft_core::{
 use gpui_kit::{Context, PathPromptOptions};
 use std::path::PathBuf;
 
+#[derive(Clone, Copy)]
+pub(super) enum PathPicker {
+    TargetFile,
+    TargetFolder,
+    SaveFolder,
+}
+
 impl HomeView {
-    pub(super) fn choose_path(&mut self, save: bool, cx: &mut Context<Self>) {
+    pub(super) fn choose_path(&mut self, picker: PathPicker, cx: &mut Context<Self>) {
         if self.busy {
             return;
         }
         self.folder_generation += 1;
         let generation = self.folder_generation;
         let own = self.door == Door::WorkOnMine;
+        let files = matches!(picker, PathPicker::TargetFile);
+        // The Windows native dialog can select files or directories, but not both.
+        let prompt = if files {
+            rust_i18n::t!("app.home.choose_file").into_owned()
+        } else {
+            rust_i18n::t!("app.home.choose_folder").into_owned()
+        };
         let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: !save && !own,
-            directories: true,
+            files,
+            directories: !files,
             multiple: false,
-            prompt: None,
+            prompt: Some(prompt.into()),
         });
         cx.spawn(async move |this, cx| {
             match picked.await {
@@ -31,7 +45,7 @@ impl HomeView {
                                 tracing::debug!("home.picker.stale");
                                 return;
                             }
-                            if save {
+                            if matches!(picker, PathPicker::SaveFolder) {
                                 this.inspect_folder(path, generation, cx);
                             } else {
                                 // Input changes need a Window; defer the native selection through the next render.
